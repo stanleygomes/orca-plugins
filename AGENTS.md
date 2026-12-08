@@ -16,7 +16,3 @@ Run `node --test plugins/*/*.test.mjs` from the root. Also validate and exercise
 ## Noemi Theme
 
 `plugins/noemi` is a data-only adaptation of Noemi for VS Code. Keep Dark and Light aligned with the source palette and maintain OLED as a high-contrast orange variation. Preserve the upstream MIT license and document any Orca-specific approximations.
-
-## Jacob & Esau
-
-`plugins/jacob-esau` compares user-provided text in a sandboxed panel. Keep contents local, render them as text, and preserve the comparison size limit.
