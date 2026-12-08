@@ -7,6 +7,24 @@ const directory = join(homedir(), '.codex-notes')
 const digest = (content) => createHash('sha256').update(content).digest('hex')
 
 export function createNotes(dir = directory) {
+  const statePath = join(dir, '.orca-state.json')
+
+  async function state() {
+    try {
+      const parsed = JSON.parse(await readFile(statePath, 'utf8'))
+      return { lastPath: typeof parsed.lastPath === 'string' ? parsed.lastPath : null }
+    } catch {
+      return { lastPath: null }
+    }
+  }
+
+  async function setState(input = {}) {
+    const lastPath = input?.lastPath ?? null
+    if (lastPath !== null && typeof lastPath !== 'string') throw new Error('Invalid state.')
+    await writeFile(statePath, JSON.stringify({ lastPath }, null, 2) + '\n', 'utf8')
+    return { lastPath }
+  }
+
   async function list() {
     let metadata
     try {
@@ -31,6 +49,7 @@ export function createNotes(dir = directory) {
   async function open({ path }) {
     const note = await find(path)
     const content = await readFile(note.path, 'utf8')
+    await setState({ lastPath: note.path }).catch(() => {})
     return { note, content, revision: digest(content) }
   }
 
@@ -43,7 +62,7 @@ export function createNotes(dir = directory) {
     return { revision: digest(content) }
   }
 
-  return { list, open, save }
+  return { list, open, save, state, setState }
 }
 
 export default function activate(orca) {
@@ -51,4 +70,6 @@ export default function activate(orca) {
   orca.panels.handle('notes.list', () => notes.list())
   orca.panels.handle('notes.open', (input) => notes.open(input))
   orca.panels.handle('notes.save', (input) => notes.save(input))
+  orca.panels.handle('notes.state', () => notes.state())
+  orca.panels.handle('notes.setState', (input) => notes.setState(input))
 }

@@ -4,71 +4,328 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  :root {
+    color-scheme: dark light;
+    --bg: var(--background, transparent);
+    --fg: var(--foreground, #E4E1D9);
+    --muted-fg: var(--muted-foreground, #8F8B83);
+    --surface: var(--secondary, rgba(255, 255, 255, 0.05));
+    --surface-hover: var(--accent, rgba(255, 255, 255, 0.09));
+    --accent-color: var(--primary, #D97757);
+    --danger: #EA8C8D;
+    --ok: #A0C98B;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 12px; color: var(--orca-foreground, #ddd); background: var(--orca-background, transparent); font: 13px system-ui, sans-serif; }
-  h1 { font-size: 15px; margin: 0; } .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
-  input, textarea, button { font: inherit; color: inherit; background: var(--orca-secondary, #292929); border: 1px solid var(--orca-border, #555); border-radius: 5px; padding: 7px; }
-  button { cursor: pointer; } button:disabled { opacity: .5; cursor: default; } input { width: 100%; } textarea { width: 100%; min-height: 45vh; resize: vertical; font-family: monospace; line-height: 1.5; }
-  #list { display: grid; gap: 4px; margin: 8px 0; max-height: 35vh; overflow: auto; } .note { text-align: left; overflow-wrap: anywhere; }
-  .note[aria-current="true"] { outline: 2px solid var(--orca-primary, #888); } #status { white-space: pre-wrap; min-height: 1.4em; } #title { overflow-wrap: anywhere; flex: 1; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    color: var(--fg); background: var(--bg);
+    font: 13px/1.4 system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button {
+    border: none; background: transparent; cursor: pointer;
+    border-radius: 6px; padding: 5px 8px;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  button:hover:not(:disabled) { background: var(--surface-hover); }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  .header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 12px 8px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 13px; font-weight: 600; margin: 0; flex: 1; letter-spacing: -0.01em; }
+  .icon-btn {
+    padding: 4px 8px; font-size: 12px; color: var(--muted-fg);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .icon-btn:hover:not(:disabled) { color: var(--fg); }
+
+  #list-view, #editor-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  [hidden] { display: none !important; }
+
+  .search-wrap { padding: 0 12px 8px; flex-shrink: 0; }
+  #search {
+    width: 100%; border: 1px solid transparent; border-radius: 6px;
+    background: var(--surface); padding: 7px 10px; outline: none; font-size: 12.5px;
+  }
+  #search::placeholder { color: var(--muted-fg); }
+  #search:focus { border-color: var(--accent-color); }
+
+  #list {
+    flex: 1; overflow-y: auto; padding: 0 8px 12px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .note {
+    display: flex; align-items: center; gap: 7px; width: 100%;
+    text-align: left; padding: 7px 10px; border-radius: 6px;
+    color: var(--fg); font-size: 13px;
+  }
+  .note[aria-current="true"] { background: var(--surface-hover); }
+  .note .star { color: var(--accent-color); font-size: 11px; flex-shrink: 0; }
+  .note .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .empty { color: var(--muted-fg); padding: 14px 12px; font-size: 12.5px; }
+
+  .editor-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; flex-shrink: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  #title {
+    flex: 1; font-size: 13px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #badge {
+    font-size: 11px; color: var(--muted-fg); padding: 2px 7px;
+    border-radius: 999px; background: var(--surface); flex-shrink: 0;
+  }
+  #badge[data-state="saving"] { color: var(--accent-color); }
+  #badge[data-state="saved"] { color: var(--ok); }
+  #badge[data-state="conflict"] { color: var(--danger); }
+
+  #conflict-bar {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    padding: 7px 12px; font-size: 12px; color: var(--danger);
+    background: rgba(234, 140, 141, 0.1);
+  }
+  #conflict-bar span { flex: 1; }
+  #reload-btn { background: var(--surface); color: var(--fg); font-size: 11.5px; padding: 3px 8px; }
+
+  #editor {
+    flex: 1; width: 100%; min-height: 0; border: none; outline: none; resize: none;
+    background: transparent; padding: 12px 14px 20px;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    tab-size: 2;
+  }
+  #editor::placeholder { color: var(--muted-fg); }
 </style>
 </head>
 <body>
-<div class="bar"><h1>Codex Notes</h1><button id="refresh" type="button">Refresh</button></div>
-<input id="search" type="search" placeholder="Search notes" aria-label="Search notes">
-<div id="list"></div>
-<div class="bar"><strong id="title">Select a note</strong><button id="discard" type="button" disabled>Discard</button><button id="save" type="button" disabled>Save</button></div>
-<textarea id="editor" aria-label="Note content" disabled placeholder="Select a note to edit"></textarea>
-<p id="status" role="status"></p>
+<div id="list-view">
+  <div class="header">
+    <h1>Codex Notes</h1>
+    <button id="refresh" class="icon-btn" type="button" title="Refresh notes">↻ Refresh</button>
+  </div>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search notes..." aria-label="Search notes">
+  </div>
+  <div id="list"></div>
+</div>
+
+<div id="editor-view" hidden>
+  <div class="editor-bar">
+    <button id="back" class="icon-btn" type="button" title="Back to notes">← Notes</button>
+    <span id="title"></span>
+    <span id="badge" data-state="saved">Saved</span>
+  </div>
+  <div id="conflict-bar" hidden>
+    <span id="conflict-msg">Changed on disk.</span>
+    <button id="reload-btn" type="button">Reload</button>
+  </div>
+  <textarea id="editor" aria-label="Note content" placeholder="Write Markdown..."></textarea>
+</div>
+
 <script>
 'use strict'
-const list = document.getElementById('list'), search = document.getElementById('search')
-const editor = document.getElementById('editor'), save = document.getElementById('save')
-const discard = document.getElementById('discard')
-const title = document.getElementById('title'), status = document.getElementById('status')
-let notes = [], selected = null, revision = null, saved = '', saving = false
-const dirty = () => selected && editor.value !== saved
+const STORAGE_KEY = 'codex-notes.lastPath'
+const AUTOSAVE_MS = 600
+
+const listView = document.getElementById('list-view')
+const editorView = document.getElementById('editor-view')
+const list = document.getElementById('list')
+const search = document.getElementById('search')
+const editor = document.getElementById('editor')
+const title = document.getElementById('title')
+const badge = document.getElementById('badge')
+const conflictBar = document.getElementById('conflict-bar')
+const conflictMsg = document.getElementById('conflict-msg')
+
+let notes = [], selected = null, revision = null, saved = ''
+let saving = false, conflict = false, saveTimer = null
+
+const dirty = () => Boolean(selected) && editor.value !== saved
+
+function setBadge(state, text) {
+  badge.dataset.state = state
+  badge.textContent = text
+}
+
+function showList() {
+  editorView.hidden = true
+  listView.hidden = false
+  render()
+}
+
+function showEditor() {
+  listView.hidden = true
+  editorView.hidden = false
+  conflictBar.hidden = !conflict
+}
+
 function render() {
   list.replaceChildren()
-  const filtered = notes.filter(n => n.title.toLowerCase().includes(search.value.toLowerCase()))
-  for (const note of filtered) {
-    const button = document.createElement('button')
-    button.type = 'button'; button.className = 'note'
-    button.textContent = (note.favorite ? '★ ' : '') + note.title
-    button.setAttribute('aria-current', String(selected === note.path))
-    button.addEventListener('click', () => open(note.path))
-    list.append(button)
+  const q = search.value.trim().toLowerCase()
+  const filtered = notes.filter((n) => n.title.toLowerCase().includes(q))
+  if (!filtered.length) {
+    const empty = document.createElement('div')
+    empty.className = 'empty'
+    empty.textContent = notes.length ? 'No matching notes.' : 'No notes found in notes.json.'
+    list.append(empty)
+    return
   }
-  if (!filtered.length) list.textContent = notes.length ? 'No matching notes.' : 'No notes found in notes.json.'
+  for (const note of filtered) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'note'
+    btn.setAttribute('aria-current', String(selected === note.path))
+    if (note.favorite) {
+      const star = document.createElement('span')
+      star.className = 'star'
+      star.textContent = '★'
+      btn.append(star)
+    }
+    const name = document.createElement('span')
+    name.className = 'name'
+    name.textContent = note.title
+    btn.append(name)
+    btn.addEventListener('click', () => open(note.path))
+    list.append(btn)
+  }
 }
+
 async function refresh() {
-  try { notes = await orca.plugin.request('notes.list', {}); render(); status.textContent = '' }
-  catch (error) { status.textContent = error.message }
+  try {
+    notes = await orca.plugin.request('notes.list', {})
+    render()
+  } catch (error) {
+    list.replaceChildren()
+    const empty = document.createElement('div')
+    empty.className = 'empty'
+    empty.textContent = error.message
+    list.append(empty)
+  }
 }
+
+async function persistLastPath(path) {
+  try {
+    if (path) localStorage.setItem(STORAGE_KEY, path)
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {}
+  try { await orca.plugin.request('notes.setState', { lastPath: path }) } catch {}
+}
+
 async function open(path) {
+  clearTimeout(saveTimer)
   if (saving) return
-  if (dirty()) { status.textContent = 'Save or discard your changes first.'; return }
   try {
     const result = await orca.plugin.request('notes.open', { path })
-    selected = path; revision = result.revision; saved = result.content
-    editor.value = saved; editor.disabled = false; save.disabled = true; discard.disabled = true
-    title.textContent = result.note.title; status.textContent = ''; render()
-  } catch (error) { status.textContent = error.message }
+    selected = path
+    revision = result.revision
+    saved = result.content
+    conflict = false
+    editor.value = saved
+    title.textContent = result.note.title
+    title.title = result.note.title
+    setBadge('saved', 'Saved')
+    try { localStorage.setItem(STORAGE_KEY, path) } catch {}
+    showEditor()
+    render()
+  } catch (error) {
+    setBadge('conflict', 'Error')
+    conflictMsg.textContent = error.message
+    conflictBar.hidden = false
+  }
 }
-editor.addEventListener('input', () => { save.disabled = !dirty(); discard.disabled = !dirty() })
-discard.addEventListener('click', () => { editor.value = saved; save.disabled = true; discard.disabled = true; status.textContent = 'Changes discarded.' })
-search.addEventListener('input', render)
-document.getElementById('refresh').addEventListener('click', refresh)
-save.addEventListener('click', async () => {
+
+async function saveNow() {
+  clearTimeout(saveTimer)
+  if (!selected || saving || conflict || !dirty()) return
+  const targetPath = selected
   const content = editor.value
-  saving = true; save.disabled = true; discard.disabled = true; editor.disabled = true
+  saving = true
+  setBadge('saving', 'Saving…')
   try {
-    const result = await orca.plugin.request('notes.save', { path: selected, content, revision })
-    revision = result.revision; saved = content; status.textContent = 'Saved.'
-  } catch (error) { status.textContent = error.message }
-  saving = false; editor.disabled = false; save.disabled = !dirty(); discard.disabled = !dirty()
+    const result = await orca.plugin.request('notes.save', { path: targetPath, content, revision })
+    if (selected === targetPath) {
+      revision = result.revision
+      saved = content
+      if (editor.value !== saved) {
+        setBadge('unsaved', 'Unsaved')
+        scheduleSave()
+      } else {
+        setBadge('saved', 'Saved')
+      }
+    }
+  } catch (error) {
+    conflict = true
+    setBadge('conflict', 'Conflict')
+    conflictMsg.textContent = error.message
+    conflictBar.hidden = false
+  } finally {
+    saving = false
+  }
+}
+
+function scheduleSave() {
+  if (conflict) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(saveNow, AUTOSAVE_MS)
+}
+
+editor.addEventListener('input', () => {
+  if (!selected) return
+  if (dirty()) {
+    if (!conflict) setBadge('unsaved', 'Unsaved')
+    scheduleSave()
+  } else if (!conflict) {
+    setBadge('saved', 'Saved')
+  }
 })
-refresh()
+
+editor.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    saveNow()
+  }
+})
+
+document.getElementById('back').addEventListener('click', async () => {
+  if (dirty() && !conflict) await saveNow()
+  if (conflict) return
+  selected = null
+  revision = null
+  saved = ''
+  await persistLastPath(null)
+  showList()
+})
+
+document.getElementById('reload-btn').addEventListener('click', () => {
+  if (selected) open(selected)
+})
+
+document.getElementById('refresh').addEventListener('click', refresh)
+search.addEventListener('input', render)
+
+async function init() {
+  await refresh()
+  let lastPath = null
+  try {
+    const state = await orca.plugin.request('notes.state', {})
+    lastPath = state?.lastPath || null
+  } catch {}
+  if (!lastPath) {
+    try { lastPath = localStorage.getItem(STORAGE_KEY) } catch {}
+  }
+  if (lastPath && notes.some((n) => n.path === lastPath)) {
+    await open(lastPath)
+  } else {
+    showList()
+  }
+}
+
+init()
 </script>
 </body>
 </html>

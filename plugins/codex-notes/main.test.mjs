@@ -23,6 +23,23 @@ test('reads the Codex Notes index and saves shared Markdown while detecting exte
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
+test('persists and clears the last opened note without touching notes.json', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'codex-notes-orca-'))
+  try {
+    const path = join(dir, 'hello.md')
+    await writeFile(path, 'original')
+    const metadata = { notes: [{ id: '1', title: 'Hello', filePath: path }] }
+    await writeFile(join(dir, 'notes.json'), JSON.stringify(metadata))
+    const notes = createNotes(dir)
+    assert.deepEqual(await notes.state(), { lastPath: null })
+    await notes.open({ path })
+    assert.deepEqual(await notes.state(), { lastPath: path })
+    await notes.setState({ lastPath: null })
+    assert.deepEqual(await notes.state(), { lastPath: null })
+    assert.deepEqual(JSON.parse(await readFile(join(dir, 'notes.json'), 'utf8')), metadata)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
 test('missing index is empty and invalid index reports an error', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'codex-notes-orca-'))
   try {
