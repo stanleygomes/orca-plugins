@@ -12,36 +12,26 @@
   "contributes": {
     "themes": [
       {
-        "id": "noemi-dark",
-        "title": "Noemi Dark",
-        "path": "themes/dark-app.json"
+        "id": "noemi-charcoal",
+        "title": "Noemi Charcoal",
+        "path": "themes/charcoal-app.json"
       },
       {
-        "id": "noemi-light",
-        "title": "Noemi Light",
-        "path": "themes/light-app.json"
-      },
-      {
-        "id": "noemi-oled",
-        "title": "Noemi OLED",
-        "path": "themes/oled-app.json"
+        "id": "noemi-paper",
+        "title": "Noemi Paper",
+        "path": "themes/paper-app.json"
       }
     ],
     "terminalThemes": [
       {
-        "id": "noemi-dark-terminal",
-        "title": "Noemi Dark",
-        "path": "themes/dark-terminal.json"
+        "id": "noemi-charcoal-terminal",
+        "title": "Noemi Charcoal",
+        "path": "themes/charcoal-terminal.json"
       },
       {
-        "id": "noemi-light-terminal",
-        "title": "Noemi Light",
-        "path": "themes/light-terminal.json"
-      },
-      {
-        "id": "noemi-oled-terminal",
-        "title": "Noemi OLED",
-        "path": "themes/oled-terminal.json"
+        "id": "noemi-paper-terminal",
+        "title": "Noemi Paper",
+        "path": "themes/paper-terminal.json"
       }
     ]
   },

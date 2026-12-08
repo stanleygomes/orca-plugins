@@ -1,6 +1,6 @@
 # Noemi Theme for Orca
 
-[Noemi for VS Code](https://github.com/stanleygomes/noemi) adapted for Orca: **Dark**, **Light**, and **OLED**. OLED uses true black, brighter text and orange accents for higher contrast. Each includes an app theme with syntax colors and a separate terminal palette. Orca and VS Code expose different UI elements, so the interface mapping is an approximation; Dark and Light syntax and terminal colors come from Noemi; OLED adapts them for contrast against black.
+[Noemi for VS Code](https://github.com/stanleygomes/noemi) adapted for Orca: **Charcoal** (dark) and **Paper** (light). Each includes an app theme with syntax colors and a separate terminal palette. Orca and VS Code expose different UI elements, so the interface mapping is an approximation.
 
 ## Install and select
 
