@@ -40,6 +40,32 @@ test('persists and clears the last opened note without touching notes.json', asy
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
+test('creates, favorites, renames, and deletes notes compatibly with notes.json', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'codex-notes-orca-'))
+  try {
+    const notes = createNotes(dir)
+    const created = await notes.create({ title: 'My Note' })
+    assert.equal(created.note.title, 'My Note')
+    assert.equal(created.note.path, join(dir, 'my-note.md'))
+    assert.equal((await notes.state()).lastPath, created.note.path)
+
+    const fav = await notes.favorite({ path: created.note.path })
+    assert.equal(fav.note.favorite, true)
+
+    const renamed = await notes.rename({ path: created.note.path, title: 'Renamed Note' })
+    assert.equal(renamed.note.path, join(dir, 'renamed-note.md'))
+    assert.equal((await notes.state()).lastPath, renamed.note.path)
+
+    const second = await notes.create({ title: 'Second' })
+    await assert.rejects(notes.rename({ path: renamed.note.path, title: 'Second' }), /already exists/)
+
+    await notes.remove({ path: renamed.note.path })
+    assert.deepEqual((await notes.list()).map((n) => n.title), ['Second'])
+    await notes.remove({ path: second.note.path })
+    assert.equal((await notes.state()).lastPath, null)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
 test('missing index is empty and invalid index reports an error', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'codex-notes-orca-'))
   try {

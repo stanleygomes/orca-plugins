@@ -33,50 +33,67 @@
   button:disabled { opacity: 0.45; cursor: default; }
 
   .header {
-    display: flex; align-items: center; gap: 6px;
-    padding: 10px 12px 8px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 4px;
+    padding: 10px 10px 8px 12px; flex-shrink: 0;
   }
   .header h1 { font-size: 13px; font-weight: 600; margin: 0; flex: 1; letter-spacing: -0.01em; }
   .icon-btn {
-    padding: 4px 8px; font-size: 12px; color: var(--muted-fg);
-    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 7px; font-size: 12px; color: var(--muted-fg);
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
   }
   .icon-btn:hover:not(:disabled) { color: var(--fg); }
+  .icon-btn.active { color: var(--accent-color); background: var(--surface); }
+  .icon-btn.danger:hover:not(:disabled) { color: var(--danger); }
 
   #list-view, #editor-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   [hidden] { display: none !important; }
 
   .search-wrap { padding: 0 12px 8px; flex-shrink: 0; }
-  #search {
+  #search, #rename-input {
     width: 100%; border: 1px solid transparent; border-radius: 6px;
     background: var(--surface); padding: 7px 10px; outline: none; font-size: 12.5px;
   }
   #search::placeholder { color: var(--muted-fg); }
-  #search:focus { border-color: var(--accent-color); }
+  #search:focus, #rename-input:focus { border-color: var(--accent-color); }
 
   #list {
     flex: 1; overflow-y: auto; padding: 0 8px 12px;
     display: flex; flex-direction: column; gap: 2px;
   }
-  .note {
-    display: flex; align-items: center; gap: 7px; width: 100%;
-    text-align: left; padding: 7px 10px; border-radius: 6px;
-    color: var(--fg); font-size: 13px;
+  .row {
+    display: flex; align-items: center; gap: 2px;
+    border-radius: 6px; padding: 2px 4px;
   }
-  .note[aria-current="true"] { background: var(--surface-hover); }
-  .note .star { color: var(--accent-color); font-size: 11px; flex-shrink: 0; }
-  .note .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .row:hover, .row[aria-current="true"] { background: var(--surface-hover); }
+  .row .fav-btn {
+    padding: 4px 5px; font-size: 12px; color: var(--muted-fg); flex-shrink: 0;
+  }
+  .row .fav-btn.is-fav { color: var(--accent-color); }
+  .row .open-btn {
+    flex: 1; min-width: 0; text-align: left; padding: 5px 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .row .open-btn:hover { background: transparent; }
+  .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .row .row-actions { display: none; align-items: center; gap: 1px; flex-shrink: 0; }
+  .row:hover .row-actions, .row:focus-within .row-actions { display: flex; }
+  .row .row-actions button { padding: 3px 5px; font-size: 11.5px; color: var(--muted-fg); }
+  .row .row-actions button:hover { color: var(--fg); }
+  .row .row-actions .del-btn:hover { color: var(--danger); }
   .empty { color: var(--muted-fg); padding: 14px 12px; font-size: 12.5px; }
 
   .editor-bar {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 4px;
     padding: 8px 10px; flex-shrink: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   }
   #title {
-    flex: 1; font-size: 13px; font-weight: 600;
+    flex: 1; font-size: 13px; font-weight: 600; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    cursor: pointer; padding: 3px 5px; border-radius: 5px;
   }
+  #title:hover { background: var(--surface); }
+  #rename-input { flex: 1; min-width: 0; padding: 4px 8px; font-size: 13px; font-weight: 600; }
   #badge {
     font-size: 11px; color: var(--muted-fg); padding: 2px 7px;
     border-radius: 999px; background: var(--surface); flex-shrink: 0;
@@ -85,13 +102,15 @@
   #badge[data-state="saved"] { color: var(--ok); }
   #badge[data-state="conflict"] { color: var(--danger); }
 
-  #conflict-bar {
+  .banner {
     display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-    padding: 7px 12px; font-size: 12px; color: var(--danger);
-    background: rgba(234, 140, 141, 0.1);
+    padding: 7px 12px; font-size: 12px;
   }
-  #conflict-bar span { flex: 1; }
-  #reload-btn { background: var(--surface); color: var(--fg); font-size: 11.5px; padding: 3px 8px; }
+  .banner span { flex: 1; overflow-wrap: anywhere; }
+  .banner button { background: var(--surface); color: var(--fg); font-size: 11.5px; padding: 3px 8px; }
+  #conflict-bar { color: var(--danger); background: rgba(234, 140, 141, 0.1); }
+  #confirm-bar { color: var(--fg); background: var(--surface); }
+  #confirm-yes { color: var(--danger); }
 
   #editor {
     flex: 1; width: 100%; min-height: 0; border: none; outline: none; resize: none;
@@ -106,21 +125,36 @@
 <div id="list-view">
   <div class="header">
     <h1>Codex Notes</h1>
-    <button id="refresh" class="icon-btn" type="button" title="Refresh notes">↻ Refresh</button>
+    <button id="fav-filter" class="icon-btn" type="button" title="Filter favorites">★</button>
+    <button id="new-note" class="icon-btn" type="button" title="New note">+ New</button>
+    <button id="refresh" class="icon-btn" type="button" title="Refresh notes">↻</button>
   </div>
   <div class="search-wrap">
-    <input id="search" type="search" placeholder="Search notes..." aria-label="Search notes">
+    <input id="search" type="search" placeholder="Search notes... (Ctrl+K)" aria-label="Search notes">
+  </div>
+  <div id="list-banner" class="banner" hidden>
+    <span id="list-banner-msg"></span>
+    <button id="list-confirm-yes" type="button" hidden>Delete</button>
+    <button id="list-confirm-no" type="button" hidden>Cancel</button>
   </div>
   <div id="list"></div>
 </div>
 
 <div id="editor-view" hidden>
   <div class="editor-bar">
-    <button id="back" class="icon-btn" type="button" title="Back to notes">← Notes</button>
-    <span id="title"></span>
+    <button id="back" class="icon-btn" type="button" title="Back to notes">←</button>
+    <span id="title" title="Click to rename"></span>
+    <input id="rename-input" type="text" hidden aria-label="Rename note">
+    <button id="ed-fav" class="icon-btn" type="button" title="Toggle favorite">☆</button>
+    <button id="ed-del" class="icon-btn danger" type="button" title="Delete note">🗑</button>
     <span id="badge" data-state="saved">Saved</span>
   </div>
-  <div id="conflict-bar" hidden>
+  <div id="confirm-bar" class="banner" hidden>
+    <span id="confirm-msg">Delete this note?</span>
+    <button id="confirm-yes" type="button">Delete</button>
+    <button id="confirm-no" type="button">Cancel</button>
+  </div>
+  <div id="conflict-bar" class="banner" hidden>
     <span id="conflict-msg">Changed on disk.</span>
     <button id="reload-btn" type="button">Reload</button>
   </div>
@@ -136,14 +170,25 @@ const listView = document.getElementById('list-view')
 const editorView = document.getElementById('editor-view')
 const list = document.getElementById('list')
 const search = document.getElementById('search')
+const favFilterBtn = document.getElementById('fav-filter')
+const listBanner = document.getElementById('list-banner')
+const listBannerMsg = document.getElementById('list-banner-msg')
+const listConfirmYes = document.getElementById('list-confirm-yes')
+const listConfirmNo = document.getElementById('list-confirm-no')
+
 const editor = document.getElementById('editor')
 const title = document.getElementById('title')
+const renameInput = document.getElementById('rename-input')
+const edFav = document.getElementById('ed-fav')
 const badge = document.getElementById('badge')
+const confirmBar = document.getElementById('confirm-bar')
+const confirmMsg = document.getElementById('confirm-msg')
 const conflictBar = document.getElementById('conflict-bar')
 const conflictMsg = document.getElementById('conflict-msg')
 
-let notes = [], selected = null, revision = null, saved = ''
-let saving = false, conflict = false, saveTimer = null
+let notes = [], selected = null, currentNote = null, revision = null, saved = ''
+let saving = false, conflict = false, saveTimer = null, favOnly = false
+let pendingDeletePath = null
 
 const dirty = () => Boolean(selected) && editor.value !== saved
 
@@ -152,46 +197,95 @@ function setBadge(state, text) {
   badge.textContent = text
 }
 
+function showListBanner(msg, deletePath = null) {
+  pendingDeletePath = deletePath
+  listBannerMsg.textContent = msg
+  listConfirmYes.hidden = !deletePath
+  listConfirmNo.hidden = !deletePath
+  listBanner.hidden = false
+}
+
+function hideListBanner() {
+  pendingDeletePath = null
+  listBanner.hidden = true
+}
+
 function showList() {
+  confirmBar.hidden = true
   editorView.hidden = true
   listView.hidden = false
   render()
 }
 
 function showEditor() {
+  hideListBanner()
   listView.hidden = true
   editorView.hidden = false
   conflictBar.hidden = !conflict
 }
 
+function syncEditorHeader() {
+  if (!currentNote) return
+  title.textContent = currentNote.title
+  title.title = currentNote.title + ' (click to rename)'
+  edFav.textContent = currentNote.favorite ? '★' : '☆'
+  edFav.classList.toggle('active', currentNote.favorite)
+}
+
 function render() {
   list.replaceChildren()
   const q = search.value.trim().toLowerCase()
-  const filtered = notes.filter((n) => n.title.toLowerCase().includes(q))
+  const filtered = notes.filter((n) => (!favOnly || n.favorite) && n.title.toLowerCase().includes(q))
   if (!filtered.length) {
     const empty = document.createElement('div')
     empty.className = 'empty'
-    empty.textContent = notes.length ? 'No matching notes.' : 'No notes found in notes.json.'
+    empty.textContent = notes.length ? 'No matching notes.' : 'No notes yet. Click + New to create one.'
     list.append(empty)
     return
   }
   for (const note of filtered) {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.className = 'note'
-    btn.setAttribute('aria-current', String(selected === note.path))
-    if (note.favorite) {
-      const star = document.createElement('span')
-      star.className = 'star'
-      star.textContent = '★'
-      btn.append(star)
-    }
+    const row = document.createElement('div')
+    row.className = 'row'
+    row.setAttribute('aria-current', String(selected === note.path))
+
+    const fav = document.createElement('button')
+    fav.type = 'button'
+    fav.className = 'fav-btn' + (note.favorite ? ' is-fav' : '')
+    fav.textContent = note.favorite ? '★' : '☆'
+    fav.title = note.favorite ? 'Unfavorite' : 'Favorite'
+    fav.addEventListener('click', () => toggleFavorite(note.path))
+
+    const openBtn = document.createElement('button')
+    openBtn.type = 'button'
+    openBtn.className = 'open-btn'
     const name = document.createElement('span')
     name.className = 'name'
     name.textContent = note.title
-    btn.append(name)
-    btn.addEventListener('click', () => open(note.path))
-    list.append(btn)
+    openBtn.append(name)
+    openBtn.addEventListener('click', () => open(note.path))
+
+    const actions = document.createElement('div')
+    actions.className = 'row-actions'
+
+    const renBtn = document.createElement('button')
+    renBtn.type = 'button'
+    renBtn.textContent = '✎'
+    renBtn.title = 'Rename'
+    renBtn.addEventListener('click', async () => {
+      await open(note.path)
+      startRename()
+    })
+
+    const delBtn = document.createElement('button')
+    delBtn.type = 'button'
+    delBtn.className = 'del-btn'
+    delBtn.textContent = '🗑'
+    delBtn.title = 'Delete'
+    delBtn.addEventListener('click', () => showListBanner(`Delete "${note.title}"?`, note.path))
+
+    actions.append(renBtn, delBtn)
+    row.append(fav, openBtn, actions)
+    list.append(row)
   }
 }
 
@@ -200,11 +294,7 @@ async function refresh() {
     notes = await orca.plugin.request('notes.list', {})
     render()
   } catch (error) {
-    list.replaceChildren()
-    const empty = document.createElement('div')
-    empty.className = 'empty'
-    empty.textContent = error.message
-    list.append(empty)
+    showListBanner(error.message)
   }
 }
 
@@ -222,18 +312,101 @@ async function open(path) {
   try {
     const result = await orca.plugin.request('notes.open', { path })
     selected = path
+    currentNote = result.note
     revision = result.revision
     saved = result.content
     conflict = false
+    confirmBar.hidden = true
     editor.value = saved
-    title.textContent = result.note.title
-    title.title = result.note.title
+    syncEditorHeader()
     setBadge('saved', 'Saved')
     try { localStorage.setItem(STORAGE_KEY, path) } catch {}
     showEditor()
     render()
   } catch (error) {
-    setBadge('conflict', 'Error')
+    showListBanner(error.message)
+  }
+}
+
+async function createNote() {
+  clearTimeout(saveTimer)
+  if (saving) return
+  try {
+    const result = await orca.plugin.request('notes.create', {})
+    selected = result.note.path
+    currentNote = result.note
+    revision = result.revision
+    saved = result.content
+    conflict = false
+    editor.value = saved
+    await refresh()
+    syncEditorHeader()
+    setBadge('saved', 'Saved')
+    try { localStorage.setItem(STORAGE_KEY, selected) } catch {}
+    showEditor()
+    startRename()
+  } catch (error) {
+    showListBanner(error.message)
+  }
+}
+
+async function toggleFavorite(path) {
+  try {
+    const result = await orca.plugin.request('notes.favorite', { path })
+    if (currentNote && currentNote.path === path) {
+      currentNote = result.note
+      syncEditorHeader()
+    }
+    await refresh()
+  } catch (error) {
+    showListBanner(error.message)
+  }
+}
+
+async function deleteNote(path) {
+  clearTimeout(saveTimer)
+  try {
+    await orca.plugin.request('notes.remove', { path })
+    if (selected === path) {
+      selected = null
+      currentNote = null
+      revision = null
+      saved = ''
+      try { localStorage.removeItem(STORAGE_KEY) } catch {}
+      showList()
+    }
+    hideListBanner()
+    await refresh()
+  } catch (error) {
+    conflictMsg.textContent = error.message
+    conflictBar.hidden = false
+    showListBanner(error.message)
+  }
+}
+
+function startRename() {
+  if (!currentNote) return
+  renameInput.value = currentNote.title
+  title.hidden = true
+  renameInput.hidden = false
+  renameInput.focus()
+  renameInput.select()
+}
+
+async function finishRename(commit) {
+  if (renameInput.hidden) return
+  const nextTitle = renameInput.value.trim()
+  renameInput.hidden = true
+  title.hidden = false
+  if (!commit || !nextTitle || !currentNote || nextTitle === currentNote.title) return
+  try {
+    const result = await orca.plugin.request('notes.rename', { path: selected, title: nextTitle })
+    selected = result.note.path
+    currentNote = result.note
+    syncEditorHeader()
+    try { localStorage.setItem(STORAGE_KEY, selected) } catch {}
+    await refresh()
+  } catch (error) {
     conflictMsg.textContent = error.message
     conflictBar.hidden = false
   }
@@ -284,28 +457,57 @@ editor.addEventListener('input', () => {
   }
 })
 
-editor.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !editorView.hidden) {
     e.preventDefault()
     saveNow()
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    if (!editorView.hidden && dirty() && !conflict) saveNow()
+    showList()
+    search.focus()
+    search.select()
   }
 })
+
+title.addEventListener('click', startRename)
+renameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); finishRename(true) }
+  else if (e.key === 'Escape') { e.preventDefault(); finishRename(false) }
+})
+renameInput.addEventListener('blur', () => finishRename(true))
+
+edFav.addEventListener('click', () => { if (selected) toggleFavorite(selected) })
+document.getElementById('ed-del').addEventListener('click', () => {
+  if (!currentNote) return
+  confirmMsg.textContent = `Delete "${currentNote.title}"?`
+  confirmBar.hidden = false
+})
+document.getElementById('confirm-yes').addEventListener('click', () => { if (selected) deleteNote(selected) })
+document.getElementById('confirm-no').addEventListener('click', () => { confirmBar.hidden = true })
+
+listConfirmYes.addEventListener('click', () => { if (pendingDeletePath) deleteNote(pendingDeletePath) })
+listConfirmNo.addEventListener('click', hideListBanner)
 
 document.getElementById('back').addEventListener('click', async () => {
   if (dirty() && !conflict) await saveNow()
   if (conflict) return
   selected = null
+  currentNote = null
   revision = null
   saved = ''
   await persistLastPath(null)
   showList()
 })
 
-document.getElementById('reload-btn').addEventListener('click', () => {
-  if (selected) open(selected)
-})
-
+document.getElementById('reload-btn').addEventListener('click', () => { if (selected) open(selected) })
+document.getElementById('new-note').addEventListener('click', createNote)
 document.getElementById('refresh').addEventListener('click', refresh)
+favFilterBtn.addEventListener('click', () => {
+  favOnly = !favOnly
+  favFilterBtn.classList.toggle('active', favOnly)
+  render()
+})
 search.addEventListener('input', render)
 
 async function init() {
