@@ -12,6 +12,11 @@
   "contributes": {
     "themes": [
       {
+        "id": "noemi-graphite",
+        "title": "Noemi Graphite",
+        "path": "themes/graphite-app.json"
+      },
+      {
         "id": "noemi-charcoal",
         "title": "Noemi Charcoal",
         "path": "themes/charcoal-app.json"
@@ -23,6 +28,11 @@
       }
     ],
     "terminalThemes": [
+      {
+        "id": "noemi-graphite-terminal",
+        "title": "Noemi Graphite",
+        "path": "themes/graphite-terminal.json"
+      },
       {
         "id": "noemi-charcoal-terminal",
         "title": "Noemi Charcoal",

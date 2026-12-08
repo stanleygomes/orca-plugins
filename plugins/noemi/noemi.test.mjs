@@ -5,14 +5,14 @@ import { readFile } from 'node:fs/promises'
 const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
 const hex = /^#[0-9a-f]{3,4}(?:[0-9a-f]{3,4})?$/i
 
-test('both Noemi variants provide app, syntax and terminal colors', async () => {
+test('all three Noemi variants provide app, syntax and terminal colors', async () => {
   const manifest = await json('./orca-plugin.json')
   assert.equal(manifest.execution, 'data')
   assert.equal('pluginApi' in manifest, false, 'data-only plugins must omit pluginApi')
   assert.deepEqual(manifest.capabilities, [])
-  assert.deepEqual(manifest.contributes.themes.map((theme) => theme.id).sort(), ['noemi-charcoal', 'noemi-paper'])
-  assert.deepEqual(manifest.contributes.terminalThemes.map((theme) => theme.id).sort(), ['noemi-charcoal-terminal', 'noemi-paper-terminal'])
-  for (const variant of ['charcoal', 'paper']) {
+  assert.deepEqual(manifest.contributes.themes.map((theme) => theme.id).sort(), ['noemi-charcoal', 'noemi-graphite', 'noemi-paper'])
+  assert.deepEqual(manifest.contributes.terminalThemes.map((theme) => theme.id).sort(), ['noemi-charcoal-terminal', 'noemi-graphite-terminal', 'noemi-paper-terminal'])
+  for (const variant of ['graphite', 'charcoal', 'paper']) {
     const appEntry = manifest.contributes.themes.find((item) => item.id === `noemi-${variant}`)
     const termEntry = manifest.contributes.terminalThemes.find((item) => item.id === `noemi-${variant}-terminal`)
     assert.ok(appEntry && termEntry)
